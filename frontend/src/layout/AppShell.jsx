@@ -14,6 +14,7 @@ export function AppShell({ children }) {
         <nav>
           <a href="#packages">套餐</a>
           <a href="#booking">预约</a>
+          <a href="#reminders">提醒</a>
           <a href="#delivery">交付选片</a>
         </nav>
       </header>

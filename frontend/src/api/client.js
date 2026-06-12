@@ -49,3 +49,15 @@ export function saveSelection(payload) {
     body: JSON.stringify(payload),
   });
 }
+
+export function getReminders() {
+  return request("/reminders");
+}
+
+export function generateReminders() {
+  return request("/reminders/generate", { method: "POST" });
+}
+
+export function sendReminder(reminderId) {
+  return request(`/reminders/${reminderId}/send`, { method: "POST" });
+}

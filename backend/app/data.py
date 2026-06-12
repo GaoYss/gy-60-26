@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from uuid import uuid4
 
 
@@ -116,6 +116,8 @@ DELIVERIES = [
 
 SELECTIONS = []
 
+REMINDERS = []
+
 
 def public_photographer(photographer):
     return {
@@ -126,6 +128,64 @@ def public_photographer(photographer):
         "tags": photographer["tags"],
         "availableDates": list(photographer["slots"].keys()),
     }
+
+
+def _find_package(package_id):
+    return next((item for item in PACKAGES if item["id"] == package_id), None)
+
+
+def _find_photographer(photographer_id):
+    return next((item for item in PHOTOGRAPHERS if item["id"] == photographer_id), None)
+
+
+def generate_reminders():
+    tomorrow = (date.today() + timedelta(days=1)).isoformat()
+    generated = []
+    for booking in BOOKINGS:
+        if booking["date"] != tomorrow:
+            continue
+        already = any(
+            reminder["bookingId"] == booking["id"]
+            for reminder in REMINDERS
+        )
+        if already:
+            continue
+        package = _find_package(booking["packageId"])
+        photographer = _find_photographer(booking["photographerId"])
+        reminder = {
+            "id": str(uuid4()),
+            "bookingId": booking["id"],
+            "clientName": booking["clientName"],
+            "phone": booking["phone"],
+            "packageName": package["name"] if package else "未知套餐",
+            "photographerName": photographer["name"] if photographer else "未知摄影师",
+            "date": booking["date"],
+            "time": booking["time"],
+            "status": "待发送",
+            "generatedAt": date.today().isoformat(),
+            "sentAt": None,
+            "content": (
+                f"【光屿摄影】{booking['clientName']} 您好，"
+                f"提醒您明天（{booking['date']}）{booking['time']} "
+                f"将进行「{package['name'] if package else '拍摄'}」拍摄，"
+                f"摄影师为{photographer['name'] if photographer else '待定'}，"
+                f"请准时到达工作室。如需改期请提前联系我们。"
+            ),
+        }
+        REMINDERS.insert(0, reminder)
+        generated.append(reminder)
+    return generated
+
+
+def send_reminder(reminder_id):
+    for reminder in REMINDERS:
+        if reminder["id"] == reminder_id:
+            if reminder["status"] == "已发送":
+                return reminder
+            reminder["status"] = "已发送"
+            reminder["sentAt"] = date.today().isoformat()
+            return reminder
+    return None
 
 
 def create_booking(payload):
